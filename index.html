@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050506">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Courses">
+<meta name="description" content="Carnet de courses pour coursier — Côte d'Azur. Notes, factures et chiffres, sur le téléphone, sans connexion.">
+<title>Carnet Courses</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============ Base & thème ============ */
+:root{
+  --rouge:#E40347; --rouge-fonce:#B00338;
+  --fond:#F4F4F5; --surface:#FFFFFF; --surface2:#EFEFF1;
+  --texte:#111113; --texte2:#5B5B60; --bord:#E2E2E6;
+  --vert:#15803D; --orange:#C2410C;
+  --ombre:0 8px 30px rgba(0,0,0,.14);
+  --rayon:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --fond:#0B0B0D; --surface:#17171A; --surface2:#232327; --texte:#F5F5F6; --texte2:#A9A9B0; --bord:#2C2C31; --ombre:0 8px 30px rgba(0,0,0,.5); }
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Barlow",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  background:var(--fond); color:var(--texte); font-size:16px; line-height:1.45;
+  padding-top:env(safe-area-inset-top);
+}
+h1,h2,h3{margin:0 0 8px; font-weight:700}
+h1{font-size:24px} h2{font-size:19px} h3{font-size:16px}
+p{margin:0 0 10px}
+button{font-family:inherit; cursor:pointer}
+input,select,textarea{font-family:inherit; font-size:16px; color:var(--texte); background:var(--surface); border:1.5px solid var(--bord); border-radius:12px; padding:12px; width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--rouge); outline-offset:1px; border-color:var(--rouge)}
+label{display:block; font-weight:600; font-size:14px; margin:14px 0 6px}
+.chiffre{font-family:"Barlow Condensed","Barlow",sans-serif; font-weight:700; letter-spacing:.01em}
+.muted{color:var(--texte2); font-size:14px}
+.petit{font-size:13px}
+.rouge{color:var(--rouge)} .vert{color:var(--vert)} .orange{color:var(--orange)}
+/* ============ Mise en page ============ */
+.app{max-width:1060px; margin:0 auto; padding:0 0 110px}
+.entete{position:sticky; top:0; z-index:20; background:var(--fond); padding:14px 16px 10px; padding-top:calc(10px + env(safe-area-inset-top))}
+.entete h1{font-family:"Barlow Condensed",sans-serif; font-size:30px; line-height:1; text-transform:uppercase}
+.entete h1 span{color:var(--rouge)}
+.barre-lat{display:none}
+main{padding:0 16px}
+.vue{display:none} .vue.active{display:block}
+.carte{background:var(--surface); border:1px solid var(--bord); border-radius:var(--rayon); padding:16px; margin-bottom:14px}
+.cols{display:grid; gap:14px}
+@media (min-width:900px){
+  .app{display:grid; grid-template-columns:210px 1fr; padding-bottom:40px}
+  .entete{grid-column:1 / -1}
+  .barre-lat{display:block; position:sticky; top:90px; align-self:start; padding:0 0 0 16px}
+  .barre-lat button{display:flex; width:100%; text-align:left; background:none; border:0; color:var(--texte); font-size:17px; font-weight:600; padding:12px 14px; border-radius:12px}
+  .barre-lat button.actif{background:var(--rouge); color:#fff}
+  .nav-bas{display:none !important}
+  .cols{grid-template-columns:1fr 1fr}
+  main{padding:0 20px}
+  .fab{display:none !important}
+}
+/* ============ Compteurs ============ */
+.compteurs{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin:12px 0 14px}
+.compteur{background:var(--surface); border:1px solid var(--bord); border-radius:var(--rayon); padding:12px 10px; text-align:center}
+.compteur .val{font-family:"Barlow Condensed",sans-serif; font-size:38px; font-weight:700; line-height:1}
+.compteur .lbl{font-size:13px; color:var(--texte2); font-weight:600}
+.compteur.principal{background:#050506; color:#fff; border-color:#050506}
+.compteur.principal .lbl{color:#C9C9CE}
+.compteur.principal .val{color:#fff}
+@media (prefers-color-scheme: dark){ .compteur.principal{background:var(--rouge); border-color:var(--rouge)} }
+/* ============ Navigation jour / mois ============ */
+.nav-periode{display:flex; align-items:center; gap:8px; margin-bottom:12px}
+.nav-periode .titre{flex:1; text-align:center; font-weight:700; font-size:18px; background:none; border:0; color:var(--texte); padding:8px}
+.btn{border:1.5px solid var(--bord); background:var(--surface); color:var(--texte); border-radius:12px; padding:11px 16px; font-weight:600; font-size:16px}
+.btn.rouge{background:var(--rouge); border-color:var(--rouge); color:#fff}
+.btn.noir{background:#050506; border-color:#050506; color:#fff}
+.btn.fleche{font-size:22px; line-height:1; padding:8px 16px}
+.btn:disabled{opacity:.45}
+.btn.large{width:100%; padding:14px}
+.grille-mois{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px}
+.grille-mois button{background:var(--surface); border:1px solid var(--bord); border-radius:12px; padding:10px 6px; color:var(--texte)}
+.grille-mois button.actif{background:var(--rouge); border-color:var(--rouge); color:#fff}
+.grille-mois .n{font-family:"Barlow Condensed",sans-serif; font-size:22px; font-weight:700; line-height:1.1}
+/* ============ Listes de courses ============ */
+.liste-course{display:flex; gap:12px; align-items:center; width:100%; text-align:left; background:var(--surface); border:1px solid var(--bord); border-radius:14px; padding:13px 14px; margin-bottom:8px; color:var(--texte)}
+.liste-course.a-valider{border:2px solid var(--rouge); background:color-mix(in srgb, var(--rouge) 7%, var(--surface))}
+.liste-course .num{font-family:"Barlow Condensed",sans-serif; font-size:24px; font-weight:700; color:var(--rouge); min-width:34px}
+.liste-course .corps{flex:1; min-width:0}
+.liste-course .trajet{font-weight:700; font-size:16px}
+.liste-course .detail{font-size:14px; color:var(--texte2)}
+.liste-course .prix{font-family:"Barlow Condensed",sans-serif; font-size:22px; font-weight:700; white-space:nowrap}
+.badge{display:inline-block; font-size:12px; font-weight:700; padding:2px 8px; border-radius:20px; background:var(--surface2); color:var(--texte2)}
+.badge.rouge{background:var(--rouge); color:#fff}
+.badge.vert{background:var(--vert); color:#fff}
+.badge.orange{background:var(--orange); color:#fff}
+.groupe-sem{font-weight:700; margin:18px 0 8px; font-size:15px}
+.groupe-jour{font-weight:600; color:var(--texte2); margin:12px 0 6px; font-size:14px}
+/* ============ Ajout rapide ============ */
+.grille-rapide{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.grille-rapide button{background:var(--surface2); border:1px solid var(--bord); border-radius:12px; padding:11px 10px; text-align:left; color:var(--texte)}
+.grille-rapide .t{font-weight:700; font-size:14px}
+.grille-rapide .c{font-size:13px; color:var(--texte2)}
+/* ============ Barre d'onglets & FAB ============ */
+.nav-bas{position:fixed; left:0; right:0; bottom:0; z-index:30; display:flex; background:var(--surface); border-top:1px solid var(--bord); padding-bottom:env(safe-area-inset-bottom)}
+.nav-bas button{flex:1; background:none; border:0; color:var(--texte2); font-size:12px; font-weight:600; padding:10px 2px 12px}
+.nav-bas button.actif{color:var(--rouge)}
+.nav-bas .ico{display:block; font-size:20px; line-height:1.2}
+.fab{position:fixed; right:16px; bottom:calc(78px + env(safe-area-inset-bottom)); z-index:31; width:64px; height:64px; border-radius:50%; border:0; background:var(--rouge); color:#fff; font-size:15px; font-weight:700; box-shadow:var(--ombre)}
+/* ============ Bottom sheet ============ */
+.voile{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:40; display:none}
+.voile.ouvert{display:block}
+.feuille{position:fixed; left:0; right:0; bottom:0; z-index:41; background:var(--surface); border-radius:22px 22px 0 0; max-height:92vh; overflow-y:auto; padding:10px 18px calc(20px + env(safe-area-inset-bottom)); transform:translateY(100%); transition:transform .25s ease; max-width:640px; margin:0 auto}
+.feuille.ouvert{transform:translateY(0)}
+.poignee{width:44px; height:5px; border-radius:3px; background:var(--bord); margin:4px auto 12px}
+.feuille h2{font-size:21px}
+.champ-sugg{position:relative}
+.suggestions{position:absolute; left:0; right:0; z-index:5; background:var(--surface); border:1px solid var(--bord); border-radius:12px; box-shadow:var(--ombre); max-height:220px; overflow-y:auto; display:none}
+.suggestions button{display:block; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--bord); padding:11px 12px; color:var(--texte); font-size:15px}
+.suggestions button:last-child{border-bottom:0}
+.suggestions .cp{color:var(--texte2); font-size:13px}
+.ligne-2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.ligne-2b{display:grid; grid-template-columns:1fr auto; gap:10px; align-items:end}
+.seg{display:flex; gap:8px}
+.seg button{flex:1; padding:12px; border-radius:12px; border:1.5px solid var(--bord); background:var(--surface); color:var(--texte); font-weight:600}
+.seg button.actif{background:var(--rouge); border-color:var(--rouge); color:#fff}
+/* ============ Toast ============ */
+.toast{position:fixed; left:16px; right:16px; bottom:calc(86px + env(safe-area-inset-bottom)); z-index:50; background:#050506; color:#fff; border-radius:14px; padding:13px 16px; display:none; align-items:center; gap:12px; box-shadow:var(--ombre); max-width:560px; margin:0 auto}
+.toast.visible{display:flex}
+.toast span{flex:1}
+.toast button{background:#fff; color:#050506; border:0; border-radius:9px; padding:8px 14px; font-weight:700}
+@media (min-width:900px){ .toast{bottom:24px} }
+/* ============ Graphiques en barres ============ */
+.graph{display:flex; align-items:flex-end; gap:6px; height:170px; padding-top:8px}
+.graph .col{flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; justify-content:flex-end}
+.graph .barre{width:100%; max-width:44px; background:var(--texte); border-radius:6px 6px 0 0; min-height:3px}
+.graph .barre.actuel{background:var(--rouge)}
+.graph .et{font-size:11px; color:var(--texte2)}
+.graph .v{font-size:11px; font-weight:700}
+.barre-ligne{display:grid; grid-template-columns:minmax(0,1fr) 90px 52px; gap:8px; align-items:center; margin-bottom:8px; font-size:14px}
+.barre-ligne .piste{height:12px; background:var(--surface2); border-radius:6px; overflow:hidden}
+.barre-ligne .remplissage{height:100%; background:var(--rouge); border-radius:6px}
+.barre-ligne .nb{font-family:"Barlow Condensed",sans-serif; font-size:18px; font-weight:700; text-align:right}
+/* ============ Suivi ============ */
+.mois-suivi{border:1px solid var(--bord); border-radius:14px; padding:14px; margin-bottom:10px; background:var(--surface)}
+.mois-suivi .tete{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px}
+.ecart{font-weight:700; font-size:15px}
+.kpis{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.kpi{background:var(--surface); border:1px solid var(--bord); border-radius:14px; padding:12px}
+.kpi .v{font-family:"Barlow Condensed",sans-serif; font-size:30px; font-weight:700; line-height:1.05}
+.kpi .l{font-size:13px; color:var(--texte2); font-weight:600}
+@media (min-width:900px){ .kpis{grid-template-columns:repeat(4,1fr)} }
+details{margin-bottom:10px}
+details summary{cursor:pointer; font-weight:700; padding:8px 0}
+ol.etapes{padding-left:20px} ol.etapes li{margin-bottom:8px}
+textarea{resize:vertical; min-height:80px}
+pre.code{background:#050506; color:#E8E8EA; border-radius:12px; padding:12px; overflow-x:auto; font-size:13px; word-break:break-all; white-space:pre-wrap}
+table.apercu{width:100%; border-collapse:collapse; font-size:14px}
+table.apercu th,table.apercu td{border-bottom:1px solid var(--bord); padding:7px 6px; text-align:left}
+.ligne-erreur{color:var(--rouge); font-size:14px}
+input[type="date"]{min-height:48px}
+.annee-nav{display:flex; align-items:center; gap:8px; margin-bottom:12px}
+.annee-nav .titre{flex:1; text-align:center; font-weight:700; font-size:18px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="entete">
+    <h1>Carnet <span>Courses</span></h1>
+    <p class="muted petit" style="margin:0">Côte d'Azur · 06 · 83 · Monaco — données sur ce téléphone uniquement</p>
+  </header>
+
+  <nav class="barre-lat" aria-label="Navigation principale">
+    <button data-onglet="jour" class="actif">📅 Jour</button>
+    <button data-onglet="mois">🗓️ Mois</button>
+    <button data-onglet="bilan">📊 Bilan</button>
+    <button data-onglet="suivi">🧾 Suivi</button>
+    <button data-onglet="reglages">⚙️ Réglages</button>
+  </nav>
+
+  <main>
+    <!-- ================= JOUR ================= -->
+    <section class="vue active" id="vue-jour">
+      <div class="nav-periode">
+        <button class="btn fleche" id="jour-prev" aria-label="Jour précédent">‹</button>
+        <button class="titre" id="jour-titre">—</button>
+        <button class="btn fleche" id="jour-suiv" aria-label="Jour suivant">›</button>
+      </div>
+      <input type="date" id="jour-date" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px" aria-hidden="true">
+      <div class="compteurs">
+        <div class="compteur principal"><div class="val" id="c-jour">0</div><div class="lbl">courses aujourd'hui</div></div>
+        <div class="compteur"><div class="val" id="c-semaine">0</div><div class="lbl">cette semaine</div></div>
+        <div class="compteur"><div class="val" id="c-mois">0</div><div class="lbl">ce mois-ci</div></div>
+      </div>
+      <div class="carte">
+        <h2>⚡ Ajout rapide</h2>
+        <p class="muted petit">Tes trajets habituels. Un appui = une course ajoutée, au dernier prix connu.</p>
+        <div class="grille-rapide" id="ajout-rapide"></div>
+      </div>
+      <h2>Courses du jour</h2>
+      <div id="liste-jour"></div>
+    </section>
+
+    <!-- ================= MOIS ================= -->
+    <section class="vue" id="vue-mois">
+      <div class="nav-periode">
+        <button class="btn fleche" id="mois-prev" aria-label="Mois précédent">‹</button>
+        <button class="titre" id="mois-titre">—</button>
+        <button class="btn fleche" id="mois-suiv" aria-label="Mois suivant">›</button>
+      </div>
+      <div class="grille-mois" id="grille-mois"></div>
+      <div class="compteurs">
+        <div class="compteur principal"><div class="val" id="m-nb">0</div><div class="lbl">courses ce mois</div></div>
+        <div class="compteur"><div class="val" id="m-montant">0 €</div><div class="lbl">montant noté</div></div>
+        <div class="compteur"><div class="val rouge" id="m-avalider">0</div><div class="lbl">à valider</div></div>
+      </div>
+      <input type="search" id="recherche-mois" placeholder="🔍 Rechercher un client ou une ville…" autocomplete="off">
+      <div id="liste-mois" style="margin-top:14px"></div>
+      <div class="carte">
+        <h2>Récapitulatif du mois</h2>
+        <div class="ligne-2">
+          <button class="btn rouge" id="btn-copier-recap">📋 Copier le récap</button>
+          <button class="btn" id="btn-export-mois">⬇️ Fichier Excel (CSV)</button>
+        </div>
+        <p class="muted petit" style="margin:10px 0 0">Le récap est un texte prêt à envoyer ; le CSV s'ouvre dans Excel.</p>
+      </div>
+    </section>
+
+    <!-- ================= BILAN ================= -->
+    <section class="vue" id="vue-bilan">
+      <div class="annee-nav">
+        <button class="btn fleche" id="bilan-prev">‹</button>
+        <div class="titre chiffre" id="bilan-annee">—</div>
+        <button class="btn fleche" id="bilan-suiv">›</button>
+      </div>
+      <div class="kpis" id="kpis-bilan"></div>
+      <div class="carte">
+        <h2>Par mois</h2>
+        <div class="seg" style="margin-bottom:12px">
+          <button id="graph-mode-courses" class="actif">Courses</button>
+          <button id="graph-mode-factures">Factures (€)</button>
+        </div>
+        <div class="graph" id="graph-mois"></div>
+        <p class="muted petit" id="graph-source"></p>
+      </div>
+      <div class="cols">
+        <div class="carte"><h2>Par semaine</h2><div id="class-semaines"></div></div>
+        <div class="carte"><h2>Trajets les plus faits</h2><div id="class-trajets"></div></div>
+        <div class="carte"><h2>Par client / cave</h2><div id="class-clients"></div></div>
+      </div>
+    </section>
+
+    <!-- ================= SUIVI ================= -->
+    <section class="vue" id="vue-suivi">
+      <div class="annee-nav">
+        <button class="btn fleche" id="suivi-prev">‹</button>
+        <div class="titre chiffre" id="suivi-annee">—</div>
+        <button class="btn fleche" id="suivi-suiv">›</button>
+      </div>
+      <div class="carte">
+        <h2>Totaux de l'année</h2>
+        <div class="kpis" id="totaux-suivi"></div>
+        <p class="muted petit">« Courses (appli) » compte les courses saisies dans l'onglet Jour / Mois. Le nombre « direction » est celui que t'annonce ton client principal, saisi mois par mois ci-dessous.</p>
+      </div>
+      <div id="liste-suivi"></div>
+    </section>
+
+    <!-- ================= RÉGLAGES ================= -->
+    <section class="vue" id="vue-reglages">
+      <div class="carte">
+        <h2>📥 Import depuis l'appli Notes</h2>
+        <p class="muted petit">Colle un texte de ce format : une ligne de date (ex. <b>2/11</b>), puis des lignes « numéro- départ arrivée client » (ex. <b>1- cannes nice Dior</b>). L'année utilisée est l'année en cours.</p>
+        <textarea id="import-texte" rows="7" placeholder="2/11&#10;1- cannes nice Dior&#10;2- cannes cannes Nicolas&#10;3/11&#10;3- cannes villefranche sur mer Berluti"></textarea>
+        <div class="ligne-2" style="margin-top:10px">
+          <button class="btn noir" id="btn-apercu-import">👁️ Voir l'aperçu</button>
+          <button class="btn rouge" id="btn-importer" disabled>Importer les courses comprises</button>
+        </div>
+        <div id="apercu-import" style="margin-top:12px"></div>
+      </div>
+
+      <div class="carte">
+        <h2>✏️ Renommer un client partout</h2>
+        <label for="rename-ancien">Client actuel</label>
+        <select id="rename-ancien"></select>
+        <label for="rename-nouveau">Nouveau nom</label>
+        <input id="rename-nouveau" type="text" placeholder="Ex. Dior Cannes" autocomplete="off">
+        <button class="btn rouge large" id="btn-renommer" style="margin-top:12px">Renommer partout</button>
+      </div>
+
+      <div class="carte">
+        <h2>🔁 Transfert entre appareils (sans compte)</h2>
+        <p class="muted petit">Crée un code texte, copie-le, puis colle-le dans l'appli sur l'autre téléphone. Aucun doublon n'est créé.</p>
+        <div class="seg" id="code-portee">
+          <button data-portee="semaine">Semaine</button>
+          <button data-portee="mois" class="actif">Mois</button>
+          <button data-portee="tout">Tout</button>
+        </div>
+        <button class="btn noir large" id="btn-creer-code" style="margin-top:12px">Créer mon code</button>
+        <pre class="code" id="code-sortie" style="display:none"></pre>
+        <button class="btn" id="btn-copier-code" style="display:none;margin-top:8px">📋 Copier le code</button>
+        <label for="code-entree">Coller un code reçu</label>
+        <textarea id="code-entree" rows="3" placeholder="COURSES1:…"></textarea>
+        <button class="btn rouge large" id="btn-charger-code" style="margin-top:10px">Charger ce code</button>
+        <p class="muted petit" id="code-resultat"></p>
+      </div>
+
+      <div class="carte">
+        <h2>💾 Sauvegarde &amp; données</h2>
+        <div class="ligne-2">
+          <button class="btn" id="btn-export-tout">⬇️ Exporter tout (CSV)</button>
+          <button class="btn" id="btn-exemple">🧪 Charger des courses d'exemple</button>
+        </div>
+        <p class="muted petit">« Charger des courses d'exemple » ajoute 5 courses fictives, uniquement pour tester l'appli. Aucune fausse course n'est présente au départ.</p>
+        <hr style="border:0;border-top:1px solid var(--bord);margin:16px 0">
+        <button class="btn large" id="btn-effacer" style="border-color:var(--rouge);color:var(--rouge)">🗑️ Effacer toutes les courses de cet appareil</button>
+        <p class="muted petit">Cette action supprime aussi le suivi de facturation enregistré sur cet appareil. Fais d'abord un export si besoin.</p>
+      </div>
+
+      <div class="carte">
+        <h2>📱 Ajouter l'appli à l'écran d'accueil (iPhone)</h2>
+        <ol class="etapes">
+          <li>Ouvre cette appli dans <b>Safari</b> (pas dans un autre navigateur).</li>
+          <li>Appuie sur le bouton <b>Partager</b> en bas de l'écran (le carré avec une flèche vers le haut).</li>
+          <li>Fais défiler et appuie sur <b>« Sur l'écran d'accueil »</b>.</li>
+          <li>Appuie sur <b>Ajouter</b> en haut à droite. L'icône « Courses » apparaît sur ton écran d'accueil et s'ouvre en plein écran, sans barre Safari.</li>
+        </ol>
+        <p class="muted petit">Astuce : l'appli fonctionne ensuite sans connexion, tes données restent sur ton téléphone.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Barre d'onglets (mobile) -->
+<nav class="nav-bas" aria-label="Onglets">
+  <button data-onglet="jour" class="actif"><span class="ico">📅</span>Jour</button>
+  <button data-onglet="mois"><span class="ico">🗓️</span>Mois</button>
+  <button data-onglet="bilan"><span class="ico">📊</span>Bilan</button>
+  <button data-onglet="suivi"><span class="ico">🧾</span>Suivi</button>
+  <button data-onglet="reglages"><span class="ico">⚙️</span>Réglages</button>
+</nav>
+<button class="fab" id="fab">+ Course</button>
+
+<!-- Fenêtre de saisie (bottom sheet) -->
+<div class="voile" id="voile"></div>
+<div class="feuille" id="feuille" role="dialog" aria-label="Saisie d'une course">
+  <div class="poignee"></div>
+  <h2 id="feuille-titre">Nouvelle course</h2>
+  <form id="form-course">
+    <input type="hidden" id="f-id">
+    <label for="f-date">Date</label>
+    <input type="date" id="f-date" required>
+    <div class="ligne-2b">
+      <div>
+        <label for="f-depart">Départ</label>
+        <div class="champ-sugg">
+          <input type="text" id="f-depart" placeholder="Ex. Cannes" autocomplete="off" required>
+          <div class="suggestions" id="sugg-depart"></div>
+        </div>
+      </div>
+      <button type="button" class="btn" id="btn-inverser" title="Inverser départ et arrivée" aria-label="Inverser départ et arrivée">⇅</button>
+    </div>
+    <label for="f-arrivee">Arrivée</label>
+    <div class="champ-sugg">
+      <input type="text" id="f-arrivee" placeholder="Ex. Nice" autocomplete="off" required>
+      <div class="suggestions" id="sugg-arrivee"></div>
+    </div>
+    <label for="f-client">Client</label>
+    <div class="champ-sugg">
+      <input type="text" id="f-client" placeholder="Ex. Dior" autocomplete="off" required>
+      <div class="suggestions" id="sugg-client"></div>
+    </div>
+    <div class="ligne-2">
+      <div>
+        <label for="f-prix">Prix (€) — facultatif</label>
+        <input type="number" id="f-prix" min="0" step="0.01" inputmode="decimal" placeholder="Ex. 25">
+      </div>
+      <div>
+        <label>Statut</label>
+        <div class="seg" id="f-statut">
+          <button type="button" data-statut="À valider" class="actif">À valider</button>
+          <button type="button" data-statut="Faite">Faite</button>
+        </div>
+      </div>
+    </div>
+    <label for="f-note">Note — facultatif (attente, colis…)</label>
+    <input type="text" id="f-note" placeholder="Ex. Attente 20 min, colis fragile" autocomplete="off">
+    <div class="ligne-2" style="margin-top:16px">
+      <button type="button" class="btn" id="btn-annuler-feuille">Annuler</button>
+      <button type="submit" class="btn rouge" id="btn-enregistrer">Enregistrer</button>
+    </div>
+    <button type="button" class="btn large" id="btn-supprimer" style="display:none;margin-top:10px;border-color:var(--rouge);color:var(--rouge)">Supprimer cette course</button>
+  </form>
+</div>
+
+<!-- Toast de confirmation avec Annuler -->
+<div class="toast" id="toast" role="status"><span id="toast-msg"></span><button id="toast-annuler">Annuler</button></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   CARNET COURSES — appli 100 % locale (localStorage), sans serveur.
+   Données : courses[] et suivi{} (facturation par mois).
+   ===================================================================== */
+
+/* ---------- Communes 06 + 83 + Monaco ----------
+   Liste complète au 10/12/2026, source : geo.api.gouv.fr
+   (départements 06 et 83, champs nom / codesPostaux / population),
+   triée par population décroissante. Monaco ajouté manuellement (98000).
+   Format compact : [nom, codePostal, population] — 317 communes. */
+const COMMUNES = [["Nice","06000/06100/06200/06300",357737],["Toulon","83000/83100/83200",179116],["Antibes","06160/06600",77637],["Cannes","06150/06400",74350],["La Seyne-sur-Mer","83500",63732],["Fréjus","83370/83600",59719],["Hyères","83400",55858],["Cagnes-sur-Mer","06800",53354],["Grasse","06130/06520",50970],["Le Cannet","06110",41938],["Draguignan","83300",40826],["Monaco","98000",38367],["Saint-Raphaël","83530/83700",37113],["Six-Fours-les-Plages","83140",37109],["Saint-Laurent-du-Var","06700",32172],["Menton","06500",30604],["Vallauris","06220",29259],["La Garde","83130",26476],["La Valette-du-Var","83160",23719],["Mandelieu-la-Napoule","06210",21640],["Vence","06140",19917],["Mougins","06250",19782],["La Crau","83260",19556],["Sanary-sur-Mer","83110",18538],["Saint-Maximin-la-Sainte-Baume","83470",17896],["Brignoles","83170",17850],["Villeneuve-Loubet","06270",17548],["Roquebrune-sur-Argens","83380/83520",15442],["Ollioules","83190",14568],["Sainte-Maxime","83120",14118],["Carros","06510",13803],["Cuers","83390",13271],["Vidauban","83550",12608],["Solliès-Pont","83210",12521],["Cogolin","83310",12301],["Roquebrune-Cap-Martin","06190",12037],["Valbonne","06560",11939],["Beausoleil","06240",11936],["Saint-Cyr-sur-Mer","83270",11658],["Le Luc","83340",11310],["Mouans-Sartoux","06370",11015],["Le Pradet","83220",10933],["La Trinité","06340",10602],["La Londe-les-Maures","83250",10584],["Biot","06410",10511],["Le Beausset","83330",10219],["Le Muy","83490",10118],["La Farlède","83210",10014],["Lorgues","83510",9849],["Carqueiranne","83320",9408],["Puget-sur-Argens","83480",8602],["Bormes-les-Mimosas","83230",8545],["Peymeinade","06530",8514],["Bandol","83150",8267],["Pégomas","06580",8240],["La Colle-sur-Loup","06480",8202],["Cavalaire-sur-Mer","83240",8121],["Les Arcs","83460",8109],["Contes","06390",7897],["Roquefort-les-Pins","06330",7292],["La Gaude","06610",7265],["Montauroux","83440",7183],["Trans-en-Provence","83720",6905],["Le Lavandou","83980",6646],["Solliès-Toucas","83210",6269],["Fayence","83440",6157],["Pierrefeu-du-Var","83390",6084],["Le Castellet","83330",6040],["Saint-Mandrier-sur-Mer","83430",6000],["Saint-André-de-la-Roche","06730",5896],["Saint-Zacharie","83640",5879],["Garéoult","83136",5835],["La Cadière-d'Azur","83740",5739],["La Roquette-sur-Siagne","06550",5669],["Rocbaron","83136",5660],["Pourrières","83910",5642],["Drap","06340",5484],["Levens","06670",5377],["Nans-les-Pins","83860",5215],["Tourves","83170",5207],["Le Cannet-des-Maures","83340",5140],["Villefranche-sur-Mer","06230",5008],["Pignans","83790",4838],["Flayosc","83780",4673],["Tourrette-Levens","06690",4624],["Puget-Ville","83390",4610],["Grimaud","83310",4587],["Gonfaron","83590",4496],["Cap-d'Ail","06320",4482],["Vinon-sur-Verdon","83560",4464],["Saint-Jeannet","06640",4453],["Carnoules","83660",4388],["Gattières","06510",4358],["Le Val","83143",4335],["Rians","83560",4223],["Le Rouret","06650",4209],["Tourrettes-sur-Loup","06140",4165],["Le Revest-les-Eaux","83200",4074],["Saint-Cézaire-sur-Siagne","06530",4056],["Salernes","83690",4019],["Beaulieu-sur-Mer","06310",3874],["La Croix-Valmer","83420",3855],["Callian","83440",3823],["Châteauneuf-Grasse","06740",3815],["Sospel","06380",3791],["Flassans-sur-Issole","83340",3706],["Saint-Vallier-de-Thiey","06460",3658],["Saint-Tropez","83990",3582],["Carcès","83570",3540],["Saint-Martin-du-Var","06670",3431],["Colomars","06670",3409],["Auribeau-sur-Siagne","06810",3401],["Forcalqueiret","83136",3389],["Le Tignet","06530",3212],["Saint-Paul-de-Vence","06570",3203],["Bagnols-en-Forêt","83600",3194],["Signes","83870",3126],["Besse-sur-Issole","83890",3125],["Le Plan-de-la-Tour","83120",3125],["La Motte","83920",3071],["La Turbie","06320",3045],["Barjols","83670",2984],["Néoules","83136",2976],["Le Bar-sur-Loup","06620",2974],["Tourrettes","83440",2972],["Seillans","83440",2941],["Seillons-Source-d'Argens","83470",2818],["La Roquebrussanne","83136",2817],["Les Adrets-de-l'Estérel","83600",2775],["Figanières","83830",2762],["Gassin","83580",2687],["Bras","83149",2637],["Le Thoronet","83340",2631],["L'Escarène","06440",2585],["Opio","06650",2527],["Plan-d'Aups-Sainte-Baume","83640",2527],["Solliès-Ville","83210",2504],["Saint-Julien","83560",2453],["Évenos","83330",2406],["Régusse","83630",2380],["Breil-sur-Roya","06540",2377],["Belgentier","83210",2373],["Aspremont","06790",2346],["Méounes-lès-Montrieux","83136",2277],["Cotignac","83570",2197],["Aups","83630",2192],["Falicon","06950",2185],["Sainte-Anastasie-sur-Issole","83136",2165],["Èze","06360",2144],["Callas","83830",2124],["Peille","06440",2123],["Ginasservis","83560",2075],["Cabasse","83340",2020],["Taradeau","83460",1945],["Camps-la-Source","83170",1941],["Ramatuelle","83350",1888],["Collobrières","83610",1870],["La Garde-Freinet","83680",1862],["Roquebillière","06450",1818],["Puget-Théniers","06260",1798],["Tende","06430",1775],["Tanneron","83440",1750],["Saint-Paul-en-Forêt","83440",1735],["Montferrat","83131",1719],["Rougiers","83170",1697],["Blausasc","06440",1668],["La Verdière","83560",1668],["Castagniers","06670",1666],["La Celle","83170",1659],["Gilette","06830",1627],["Gorbio","06500",1609],["Pourcieux","83470",1552],["La Môle","83310",1535],["Saint-Jean-Cap-Ferrat","06230",1531],["Villecroze","83690",1514],["Tavernes","83670",1492],["Théoule-sur-Mer","06590",1477],["Brue-Auriac","83119",1463],["Montfort-sur-Argens","83570",1453],["Cabris","06530",1450],["Le Broc","06510",1446],["Bargemon","83830",1433],["Peillon","06440",1408],["Saint-Blaise","06670",1397],["Sainte-Agnès","06500",1380],["Saint-Martin-Vésubie","06450",1337],["Berre-les-Alpes","06390",1316],["Saint-Étienne-de-Tinée","06660",1289],["Cantaron","06340",1268],["Spéracèdes","06530",1241],["Lucéram","06440",1234],["Lantosque","06450",1198],["Varages","83670",1177],["Entrecasteaux","83570",1118],["Péone","06470",1094],["Châteauneuf-Villevieille","06390",997],["Castellar","06500",996],["Bendejun","06390",971],["Vins-sur-Caramy","83170",936],["La Roquette-sur-Var","06670",921],["Ampus","83111",919],["Mons","83440",909],["Mazaugues","83136",901],["Correns","83570",886],["Saint-Antonin-du-Var","83510",870],["Valdeblore","06420",835],["Coaraze","06390",827],["Utelle","06450",805],["Sillans-la-Cascade","83690",787],["Pontevès","83670",784],["Villars-sur-Var","06710",780],["La Brigue","06430",763],["Touët-sur-Var","06710",748],["Bonson","06830",740],["Claviers","83830",727],["Clans","06420",703],["Andon","06750",665],["La Bollène-Vésubie","06450",662],["Isola","06420",642],["Rayol-Canadel-sur-Mer","83820",639],["Ollières","83470",636],["Gréolières","06620",631],["Les Mayons","83340",625],["Escragnolles","06460",622],["Belvédère","06450",601],["Montmeyan","83670",596],["Guillaumes","06470",587],["Tourtour","83690",581],["Coursegoules","06140",564],["Bouyon","06510",557],["Roquestéron","06910",552],["Séranon","06750",540],["La Tour","06420",540],["Valderoure","06750",539],["Fox-Amphoux","83670",504],["Beuil","06470",483],["Châteaudouble","83300",476],["Caille","06750",441],["Saorge","06540",430],["Castillon","06500",425],["Cipières","06620",393],["Esparron-de-Pallières","83560",377],["Gourdon","06620",367],["Toudon","06830",355],["Comps-sur-Artuby","83840",339],["Pierrefeu","06910",337],["Caussols","06460",332],["Malaussène","06710",326],["Artignosc-sur-Verdon","83630",311],["Bauduen","83630",308],["Fontan","06540",307],["Moissac-Bellevue","83630",306],["Touët-de-l'Escarène","06440",300],["Saint-Sauveur-sur-Tinée","06420",290],["Saint-Martin-de-Pallières","83560",284],["Artigues","83560",282],["Aiguines","83630",274],["Moulinet","06380",268],["La Roque-Esclapon","83840",261],["Bézaudun-les-Alpes","06510",256],["La Penne","06260",254],["Revest-les-Roches","06830",239],["Les Salles-sur-Verdon","83630",236],["Baudinard-sur-Verdon","83630",235],["Trigance","83840",232],["La Bastide","83840",227],["La Martre","83840",226],["Bargème","83840",207],["Sigale","06910",204],["Venanson","06450",195],["Saint-Auban","06850",194],["Ascros","06260",174],["Briançonnet","06850",165],["Rigaud","06260",165],["Rimplas","06420",156],["Duranus","06670",151],["Daluis","06470",147],["Tourette-du-Château","06830",147],["Tournefort","06420",147],["Châteauvert","83670",141],["Massoins","06710",138],["Saint-Martin-d'Entraunes","06470",138],["Ilonse","06420",132],["Cuébris","06910",130],["Entraunes","06470",124],["Puget-Rostang","06260",116],["Roure","06420",116],["Roubion","06420",112],["Courmes","06620",109],["Marie","06420",109],["Bairols","06420",105],["Aiglun","06910",104],["Conségudes","06510",103],["Pierlas","06260",98],["Saint-Dalmas-le-Selvage","06660",98],["Le Mas","06910",97],["La Croix-sur-Roudoule","06260",96],["Les Ferres","06510",93],["Thiéry","06710",91],["Saint-Antonin","06260",85],["Collongues","06910",84],["Villeneuve-d'Entraunes","06470",82],["Châteauvieux","83840",78],["La Roque-en-Provence","06910",67],["Sauze","06470",67],["Gars","06850",65],["Châteauneuf-d'Entraunes","06470",62],["Saint-Léger","06260",61],["Auvare","06260",52],["Riboux","13780",51],["Lieuche","06260",50],["Sallagriffon","06910",47],["Amirat","06910",45],["Le Bourguet","83840",42],["Les Mujouls","06910",37],["Brenon","83840",24],["Vérignon","83630",8]];
+/* Index de recherche : nom normalisé -> nom officiel (pour l'import Notes). */
+const VILLE_PAR_NORM = {};
+COMMUNES.forEach(c => { VILLE_PAR_NORM[norm(c[0])] = c[0]; });
+
+/* ---------- Constantes & état ---------- */
+const LS_COURSES = "carnetCourses.courses.v1";
+const LS_SUIVI   = "carnetCourses.suivi.v1";
+const MOIS_FR = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+const MOIS_COURT = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+const JOURS_FR = ["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
+
+let courses = charger(LS_COURSES, []);
+let suivi = charger(LS_SUIVI, {});           // clé "AAAA-MM" -> {direction, facture, urssaf, statut, notes}
+let jourAffiche = aujourdhuiISO();
+let moisAffiche = jourAffiche.slice(0, 7);   // "AAAA-MM"
+let anneeBilan = new Date().getFullYear();
+let anneeSuivi = new Date().getFullYear();
+let modeGraph = "courses";
+let ongletActif = "jour";
+let statutForm = "À valider";
+let dernierApercuImport = [];
+let toastTimer = null, annulationToast = null;
+
+/* ---------- Utilitaires dates / nombres ---------- */
+function aujourdhuiISO(){ const d = new Date(); return iso(d); }
+function iso(d){ return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+function dateDepuisISO(s){ const p = s.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+function ajouterJours(isoStr, n){ const d = dateDepuisISO(isoStr); d.setDate(d.getDate()+n); return iso(d); }
+function ajouterMois(aaaaMm, n){ const p = aaaaMm.split("-"); const d = new Date(+p[0], +p[1]-1+n, 1); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); }
+function fmtDate(isoStr){ const d = dateDepuisISO(isoStr); return JOURS_FR[d.getDay()] + " " + d.getDate() + " " + MOIS_FR[d.getMonth()] + " " + d.getFullYear(); }
+function fmtDateCourt(isoStr){ const d = dateDepuisISO(isoStr); return d.getDate() + " " + MOIS_COURT[d.getMonth()]; }
+function fmtMois(aaaaMm){ const p = aaaaMm.split("-"); return MOIS_FR[+p[1]-1] + " " + p[0]; }
+function fmtEuros(n){ return new Intl.NumberFormat("fr-FR", {style:"currency", currency:"EUR", maximumFractionDigits: n % 1 ? 2 : 0}).format(n); }
+function fmtNombre(n){ return new Intl.NumberFormat("fr-FR").format(n); }
+function lundiDeLaSemaine(isoStr){ const d = dateDepuisISO(isoStr); const dec = (d.getDay()+6) % 7; d.setDate(d.getDate()-dec); return iso(d); }
+function semaineDe(isoStr){ const d = dateDepuisISO(isoStr); return d.getFullYear() + "-S" + String(semaineISO(d)).padStart(2,"0"); }
+/* Numéro de semaine ISO (lundi = début de semaine). */
+function semaineISO(d){
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const jour = (t.getUTCDay()+6) % 7; t.setUTCDate(t.getUTCDate()-jour+3);
+  const premierJeudi = new Date(Date.UTC(t.getUTCFullYear(),0,4));
+  const j2 = (premierJeudi.getUTCDay()+6) % 7; premierJeudi.setUTCDate(premierJeudi.getUTCDate()-j2+3);
+  return 1 + Math.round((t - premierJeudi) / (7*24*3600*1000));
+}
+function echapper(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function idUnique(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+
+/* ---------- Normalisation des noms ----------
+   - Accents ignorés pour la recherche, tout en minuscules.
+   - « St » / « St. » deviennent « Saint » (et « Ste » -> « Sainte »).
+   - Orthographe harmonisée : première lettre de chaque mot en majuscule,
+     petits mots (sur, de, du, des, la, le, les, et, d', l') en minuscules
+     sauf en début de nom. */
+function norm(s){
+  return String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/\bst\.?\b/g, "saint").replace(/\bste\.?\b/g, "sainte")
+    .replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+}
+function harmoniserVille(s){
+  const mots = String(s ?? "").trim().replace(/\s+/g, " ").split(" ");
+  const petits = new Set(["sur","de","du","des","la","le","les","et","en","au","aux","à"]);
+  return mots.map((m, i) => {
+    const bas = m.toLowerCase();
+    if (bas === "st" || bas === "st.") return "Saint";
+    if (bas === "ste" || bas === "ste.") return "Sainte";
+    if (i > 0 && petits.has(bas)) return bas;
+    if (/^(d|l|m|n|s|t)'/i.test(m)) return m[0].toUpperCase() + "'" + m.slice(2,3).toUpperCase() + m.slice(3).toLowerCase();
+    if (m.includes("-")) return m.split("-").map(p => p ? p[0].toUpperCase() + p.slice(1).toLowerCase() : p).join("-");
+    return m ? m[0].toUpperCase() + m.slice(1).toLowerCase() : m;
+  }).join(" ");
+}
+function harmoniserClient(s){ return String(s ?? "").trim().replace(/\s+/g, " "); }
+
+/* ---------- Stockage ---------- */
+function charger(cle, defaut){ try { const v = JSON.parse(localStorage.getItem(cle)); return v ?? defaut; } catch(e){ return defaut; } }
+function sauver(){ localStorage.setItem(LS_COURSES, JSON.stringify(courses)); localStorage.setItem(LS_SUIVI, JSON.stringify(suivi)); }
+
+/* ---------- Accès aux courses ---------- */
+function trierCourses(liste){ return [...liste].sort((a,b) => a.date.localeCompare(b.date) || (a.cree||"").localeCompare(b.cree||"")); }
+/* Numérotation dans le mois : n°1, n°2… dans l'ordre chronologique du mois. */
+function numeroDansMois(course){
+  const mois = course.date.slice(0,7);
+  const duMois = trierCourses(courses.filter(c => c.date.slice(0,7) === mois));
+  return duMois.findIndex(c => c.id === course.id) + 1;
+}
+function totalPrix(liste){ return liste.reduce((s,c) => s + (Number(c.prix) || 0), 0); }
+function cleDedup(c){ return [c.date, norm(c.depart), norm(c.arrivee), norm(c.client), Number(c.prix)||""].join("|"); }
+
+/* ---------- Toast avec Annuler ---------- */
+function afficherToast(message, actionAnnuler){
+  const t = document.getElementById("toast");
+  document.getElementById("toast-msg").textContent = message;
+  t.classList.add("visible");
+  annulationToast = actionAnnuler || null;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("visible"), 6000);
+}
+document.getElementById("toast-annuler").addEventListener("click", () => {
+  if (annulationToast) annulationToast();
+  document.getElementById("toast").classList.remove("visible");
+  annulationToast = null;
+});
+
+/* ---------- Navigation par onglets ---------- */
+function allerOnglet(nom){
+  ongletActif = nom;
+  document.querySelectorAll(".vue").forEach(v => v.classList.toggle("active", v.id === "vue-" + nom));
+  document.querySelectorAll("[data-onglet]").forEach(b => b.classList.toggle("actif", b.dataset.onglet === nom));
+  document.getElementById("fab").style.display = (nom === "jour" || nom === "mois") ? "" : "none";
+  if (nom === "jour") rendreJour();
+  if (nom === "mois") rendreMois();
+  if (nom === "bilan") rendreBilan();
+  if (nom === "suivi") rendreSuivi();
+  if (nom === "reglages") rendreReglages();
+  window.scrollTo({top: 0});
+}
+document.querySelectorAll("[data-onglet]").forEach(b => b.addEventListener("click", () => allerOnglet(b.dataset.onglet)));
+
+/* ---------- Suggestions de villes & clients ---------- */
+function villesLesPlusUtilisees(){
+  const compteur = {};
+  courses.forEach(c => { [c.depart, c.arrivee].forEach(v => { const k = norm(v); compteur[k] = (compteur[k]||0)+1; }); });
+  return compteur;
+}
+function suggererVilles(q){
+  const nq = norm(q);
+  if (!nq) return [];
+  const usage = villesLesPlusUtilisees();
+  const estCP = /^\d{2,5}$/.test(q.trim());
+  let res = COMMUNES.filter(c => {
+    if (estCP) return c[1].split("/").some(cp => cp.startsWith(q.trim()));
+    return norm(c[0]).includes(nq);
+  });
+  // Les villes déjà utilisées d'abord (par fréquence), puis par population.
+  res.sort((a,b) => ((usage[norm(b[0])]||0) - (usage[norm(a[0])]||0)) || (b[2]-a[2]));
+  if (!estCP) res.sort((a,b) => { // exact / commence-par d'abord
+    const an = norm(a[0]).startsWith(nq), bn = norm(b[0]).startsWith(nq);
+    return (bn-an) || ((usage[norm(b[0])]||0)-(usage[norm(a[0])]||0)) || (b[2]-a[2]);
+  });
+  return res.slice(0, 8);
+}
+function suggererClients(q){
+  const nq = norm(q);
+  const map = {};
+  courses.forEach(c => { const k = norm(c.client); if (k) map[k] = c.client; });
+  return Object.values(map).filter(n => !nq || norm(n).includes(nq)).sort((a,b) => a.localeCompare(b, "fr")).slice(0, 8);
+}
+function brancherSuggestions(inputId, boiteId, fnSugg, onChoisit){
+  const input = document.getElementById(inputId), boite = document.getElementById(boiteId);
+  function maj(){
+    const liste = fnSugg(input.value);
+    if (!liste.length){ boite.style.display = "none"; return; }
+    boite.innerHTML = liste.map(v => {
+      if (typeof v === "string") return `<button type="button" data-v="${echapper(v)}">${echapper(v)}</button>`;
+      return `<button type="button" data-v="${echapper(v[0])}">${echapper(v[0])} <span class="cp">${echapper(v[1])}</span></button>`;
+    }).join("");
+    boite.style.display = "block";
+    boite.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+      input.value = b.dataset.v; boite.style.display = "none"; if (onChoisit) onChoisit(input.value);
+    }));
+  }
+  input.addEventListener("input", maj);
+  input.addEventListener("focus", maj);
+  input.addEventListener("blur", () => setTimeout(() => boite.style.display = "none", 150));
+}
+brancherSuggestions("f-depart", "sugg-depart", suggererVilles);
+brancherSuggestions("f-arrivee", "sugg-arrivee", suggererVilles);
+brancherSuggestions("f-client", "sugg-client", suggererClients);
+</script>
+
+<script>
+"use strict";
+/* ================= ONGLET JOUR ================= */
+function rendreJour(){
+  document.getElementById("jour-titre").textContent = fmtDate(jourAffiche);
+  const duJour = trierCourses(courses.filter(c => c.date === jourAffiche));
+  const lundi = lundiDeLaSemaine(jourAffiche), dimanche = ajouterJours(lundi, 6);
+  const deSemaine = courses.filter(c => c.date >= lundi && c.date <= dimanche);
+  const duMois = courses.filter(c => c.date.slice(0,7) === jourAffiche.slice(0,7));
+  document.getElementById("c-jour").textContent = duJour.length;
+  document.getElementById("c-semaine").textContent = deSemaine.length;
+  document.getElementById("c-mois").textContent = duMois.length;
+
+  // Ajout rapide : trajets habituels (départ → arrivée + client), les plus fréquents, max 8.
+  const trajets = {};
+  courses.forEach(c => {
+    const k = [norm(c.depart), norm(c.arrivee), norm(c.client)].join("|");
+    if (!trajets[k]) trajets[k] = {depart:c.depart, arrivee:c.arrivee, client:c.client, n:0, dernierPrix:null, derniere:""};
+    trajets[k].n++;
+    if (!trajets[k].derniere || c.date >= trajets[k].derniere){ trajets[k].derniere = c.date; trajets[k].dernierPrix = c.prix; }
+  });
+  const top = Object.values(trajets).sort((a,b) => b.n - a.n).slice(0, 8);
+  const zone = document.getElementById("ajout-rapide");
+  zone.innerHTML = top.length ? top.map((t,i) =>
+    `<button type="button" data-i="${i}"><span class="t">${echapper(t.depart)} → ${echapper(t.arrivee)}</span><br><span class="c">${echapper(t.client)}${t.dernierPrix != null && t.dernierPrix !== "" ? " · " + fmtEuros(Number(t.dernierPrix)) : ""} · ${t.n} fois</span></button>`
+  ).join("") : `<p class="muted petit">Aucun trajet habituel pour l'instant : ajoute tes premières courses, elles apparaîtront ici.</p>`;
+  zone.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    const t = top[+b.dataset.i];
+    const avant = [...courses];
+    const c = {id:idUnique(), date:jourAffiche, depart:t.depart, arrivee:t.arrivee, client:t.client, prix:t.dernierPrix ?? "", note:"", statut:"Faite", cree:new Date().toISOString()};
+    courses.push(c); sauver(); rendreJour();
+    afficherToast(`Course ajoutée : ${t.depart} → ${t.arrivee} (${t.client})`, () => { courses = avant; sauver(); rendreJour(); });
+  }));
+
+  // Liste du jour, numérotée dans le mois.
+  const liste = document.getElementById("liste-jour");
+  liste.innerHTML = duJour.length ? duJour.map(c => carteCourse(c)).join("")
+    : `<div class="carte"><p class="muted">Aucune course ce jour-là. Appuie sur « + Course » pour en ajouter une.</p></div>`;
+  brancherCartes(liste);
+}
+function carteCourse(c){
+  const n = numeroDansMois(c);
+  const prix = (c.prix !== "" && c.prix != null) ? fmtEuros(Number(c.prix)) : "—";
+  return `<button type="button" class="liste-course ${c.statut === "À valider" ? "a-valider" : ""}" data-id="${c.id}">
+    <span class="num">n°${n}</span>
+    <span class="corps"><span class="trajet">${echapper(c.depart)} → ${echapper(c.arrivee)}</span><br>
+    <span class="detail">${echapper(c.client)}${c.note ? " · " + echapper(c.note) : ""}</span><br>
+    <span class="badge ${c.statut === "À valider" ? "rouge" : "vert"}">${echapper(c.statut)}</span></span>
+    <span class="prix">${prix}</span></button>`;
+}
+function brancherCartes(zone){
+  zone.querySelectorAll("[data-id]").forEach(b => b.addEventListener("click", () => ouvrirFeuille(b.dataset.id)));
+}
+document.getElementById("jour-prev").addEventListener("click", () => { jourAffiche = ajouterJours(jourAffiche, -1); rendreJour(); });
+document.getElementById("jour-suiv").addEventListener("click", () => { jourAffiche = ajouterJours(jourAffiche, 1); rendreJour(); });
+document.getElementById("jour-titre").addEventListener("click", () => {
+  const d = document.getElementById("jour-date");
+  d.value = jourAffiche; d.showPicker ? d.showPicker() : d.focus();
+});
+document.getElementById("jour-date").addEventListener("change", e => { if (e.target.value){ jourAffiche = e.target.value; moisAffiche = jourAffiche.slice(0,7); rendreJour(); } });
+
+/* ================= ONGLET MOIS ================= */
+function rendreMois(){
+  document.getElementById("mois-titre").textContent = fmtMois(moisAffiche);
+  const annee = +moisAffiche.slice(0,4);
+  // Grille des 12 mois de l'année, avec le nombre de courses.
+  document.getElementById("grille-mois").innerHTML = MOIS_FR.map((m,i) => {
+    const cle = annee + "-" + String(i+1).padStart(2,"0");
+    const nb = courses.filter(c => c.date.slice(0,7) === cle).length;
+    return `<button type="button" data-mois="${cle}" class="${cle === moisAffiche ? "actif" : ""}"><span class="n">${nb}</span><br>${m}</button>`;
+  }).join("");
+  document.querySelectorAll("#grille-mois button").forEach(b => b.addEventListener("click", () => { moisAffiche = b.dataset.mois; rendreMois(); }));
+
+  const q = norm(document.getElementById("recherche-mois").value || "");
+  let duMois = trierCourses(courses.filter(c => c.date.slice(0,7) === moisAffiche));
+  if (q) duMois = duMois.filter(c => norm(c.client).includes(q) || norm(c.depart).includes(q) || norm(c.arrivee).includes(q));
+  const aValider = duMois.filter(c => c.statut === "À valider").length;
+  document.getElementById("m-nb").textContent = duMois.length;
+  document.getElementById("m-montant").textContent = fmtEuros(totalPrix(duMois));
+  document.getElementById("m-avalider").textContent = aValider;
+
+  // Groupement par semaine (lundi-dimanche) puis par jour, avec total par semaine.
+  const zone = document.getElementById("liste-mois");
+  if (!duMois.length){ zone.innerHTML = `<div class="carte"><p class="muted">Aucune course ce mois-ci${q ? " pour cette recherche" : ""}.</p></div>`; return; }
+  const parSemaine = {};
+  duMois.forEach(c => { const k = lundiDeLaSemaine(c.date); (parSemaine[k] = parSemaine[k] || []).push(c); });
+  let html = "";
+  Object.keys(parSemaine).sort().forEach(lundi => {
+    const sem = parSemaine[lundi];
+    const fin = ajouterJours(lundi, 6);
+    html += `<div class="groupe-sem">Semaine du ${fmtDateCourt(lundi)} au ${fmtDateCourt(fin)} — ${sem.length} course${sem.length>1?"s":""} · ${fmtEuros(totalPrix(sem))}</div>`;
+    const parJour = {};
+    sem.forEach(c => (parJour[c.date] = parJour[c.date] || []).push(c));
+    Object.keys(parJour).sort().forEach(d => {
+      const js = parJour[d];
+      html += `<div class="groupe-jour">${fmtDate(d)} — ${js.length} course${js.length>1?"s":""}</div>`;
+      html += js.map(carteCourse).join("");
+    });
+  });
+  zone.innerHTML = html;
+  brancherCartes(zone);
+}
+document.getElementById("mois-prev").addEventListener("click", () => { moisAffiche = ajouterMois(moisAffiche, -1); rendreMois(); });
+document.getElementById("mois-suiv").addEventListener("click", () => { moisAffiche = ajouterMois(moisAffiche, 1); rendreMois(); });
+document.getElementById("recherche-mois").addEventListener("input", rendreMois);
+
+/* Récapitulatif du mois : texte prêt à envoyer + CSV. */
+function texteRecap(){
+  const duMois = trierCourses(courses.filter(c => c.date.slice(0,7) === moisAffiche));
+  const lignes = [`Récap ${fmtMois(moisAffiche)}`, `${duMois.length} course${duMois.length>1?"s":""} — Total noté : ${fmtEuros(totalPrix(duMois))}`, ""];
+  const parJour = {};
+  duMois.forEach(c => (parJour[c.date] = parJour[c.date] || []).push(c));
+  Object.keys(parJour).sort().forEach(d => {
+    lignes.push(fmtDate(d) + " :");
+    parJour[d].forEach(c => lignes.push(`  • ${c.depart} → ${c.arrivee} — ${c.client}${c.prix !== "" && c.prix != null ? " — " + fmtEuros(Number(c.prix)) : ""}${c.statut === "À valider" ? " (à valider)" : ""}`));
+  });
+  return lignes.join("\n");
+}
+document.getElementById("btn-copier-recap").addEventListener("click", async () => {
+  const texte = texteRecap();
+  try { await navigator.clipboard.writeText(texte); afficherToast("Récap copié, prêt à envoyer."); }
+  catch(e){ // Repli si le presse-papiers est bloqué : sélection manuelle.
+    const t = document.createElement("textarea"); t.value = texte; document.body.appendChild(t); t.select();
+    document.execCommand("copy"); t.remove(); afficherToast("Récap copié, prêt à envoyer.");
+  }
+});
+function telecharger(nom, contenu, type){
+  const blob = new Blob(["\ufeff" + contenu], {type: type || "text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = nom; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function csvCourses(liste){
+  const entete = "Date;N° dans le mois;Départ;Arrivée;Client;Prix (€);Statut;Note";
+  const lignes = trierCourses(liste).map(c => [
+    c.date, numeroDansMois(c), c.depart, c.arrivee, c.client,
+    (c.prix !== "" && c.prix != null) ? String(c.prix).replace(".", ",") : "",
+    c.statut, (c.note || "")
+  ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(";"));
+  return [entete, ...lignes].join("\r\n");
+}
+document.getElementById("btn-export-mois").addEventListener("click", () => {
+  telecharger(`courses-${moisAffiche}.csv`, csvCourses(courses.filter(c => c.date.slice(0,7) === moisAffiche)));
+  afficherToast("Fichier CSV du mois téléchargé.");
+});
+
+/* ================= FENÊTRE DE SAISIE (bottom sheet) ================= */
+function ouvrirFeuille(id){
+  const f = document.getElementById("form-course");
+  f.reset();
+  document.getElementById("f-id").value = id || "";
+  const suppr = document.getElementById("btn-supprimer");
+  if (id){
+    const c = courses.find(x => x.id === id); if (!c) return;
+    document.getElementById("feuille-titre").textContent = "Modifier la course";
+    document.getElementById("f-date").value = c.date;
+    document.getElementById("f-depart").value = c.depart;
+    document.getElementById("f-arrivee").value = c.arrivee;
+    document.getElementById("f-client").value = c.client;
+    document.getElementById("f-prix").value = (c.prix !== "" && c.prix != null) ? c.prix : "";
+    document.getElementById("f-note").value = c.note || "";
+    definirStatut(c.statut);
+    suppr.style.display = "";
+  } else {
+    document.getElementById("feuille-titre").textContent = "Nouvelle course";
+    document.getElementById("f-date").value = ongletActif === "mois" ? moisAffiche + "-01" : jourAffiche;
+    if (ongletActif === "mois") document.getElementById("f-date").value = jourAffiche.slice(0,7) === moisAffiche ? jourAffiche : moisAffiche + "-01";
+    definirStatut("À valider");
+    suppr.style.display = "none";
+  }
+  document.getElementById("voile").classList.add("ouvert");
+  document.getElementById("feuille").classList.add("ouvert");
+}
+function fermerFeuille(){
+  document.getElementById("voile").classList.remove("ouvert");
+  document.getElementById("feuille").classList.remove("ouvert");
+}
+function definirStatut(s){
+  statutForm = s;
+  document.querySelectorAll("#f-statut button").forEach(b => b.classList.toggle("actif", b.dataset.statut === s));
+}
+document.querySelectorAll("#f-statut button").forEach(b => b.addEventListener("click", () => definirStatut(b.dataset.statut)));
+document.getElementById("btn-inverser").addEventListener("click", () => {
+  const d = document.getElementById("f-depart"), a = document.getElementById("f-arrivee");
+  const tmp = d.value; d.value = a.value; a.value = tmp;
+});
+document.getElementById("btn-annuler-feuille").addEventListener("click", fermerFeuille);
+document.getElementById("voile").addEventListener("click", fermerFeuille);
+document.getElementById("fab").addEventListener("click", () => ouvrirFeuille(null));
+document.getElementById("form-course").addEventListener("submit", e => {
+  e.preventDefault();
+  const id = document.getElementById("f-id").value;
+  const depart = harmoniserVille(document.getElementById("f-depart").value);
+  const arrivee = harmoniserVille(document.getElementById("f-arrivee").value);
+  const donnees = {
+    date: document.getElementById("f-date").value,
+    depart, arrivee,
+    client: harmoniserClient(document.getElementById("f-client").value),
+    prix: document.getElementById("f-prix").value === "" ? "" : Number(document.getElementById("f-prix").value),
+    note: document.getElementById("f-note").value.trim(),
+    statut: statutForm
+  };
+  if (!donnees.date || !depart || !arrivee || !donnees.client){ afficherToast("Remplis la date, le départ, l'arrivée et le client."); return; }
+  const avant = [...courses];
+  if (id){
+    const i = courses.findIndex(c => c.id === id);
+    if (i >= 0) courses[i] = {...courses[i], ...donnees};
+    afficherToast("Course modifiée.", () => { courses = avant; sauver(); rafraichir(); });
+  } else {
+    courses.push({id:idUnique(), cree:new Date().toISOString(), ...donnees});
+    afficherToast(`Course ajoutée : ${depart} → ${arrivee}.`, () => { courses = avant; sauver(); rafraichir(); });
+  }
+  sauver(); fermerFeuille(); rafraichir();
+});
+document.getElementById("btn-supprimer").addEventListener("click", () => {
+  const id = document.getElementById("f-id").value;
+  const c = courses.find(x => x.id === id); if (!c) return;
+  const avant = [...courses];
+  courses = courses.filter(x => x.id !== id);
+  sauver(); fermerFeuille(); rafraichir();
+  afficherToast(`Course supprimée : ${c.depart} → ${c.arrivee}.`, () => { courses = avant; sauver(); rafraichir(); });
+});
+function rafraichir(){ if (ongletActif === "jour") rendreJour(); if (ongletActif === "mois") rendreMois(); if (ongletActif === "bilan") rendreBilan(); if (ongletActif === "suivi") rendreSuivi(); }
+</script>
+
+<script>
+"use strict";
+/* ================= ONGLET BILAN ================= */
+function rendreBilan(){
+  document.getElementById("bilan-annee").textContent = anneeBilan;
+  const deAnnee = courses.filter(c => +c.date.slice(0,4) === anneeBilan);
+  const jours = new Set(deAnnee.map(c => c.date)).size;
+  const avecPrix = deAnnee.filter(c => c.prix !== "" && c.prix != null);
+  // Montant facturé : somme des factures du Suivi si au moins une existe,
+  // sinon somme des prix notés (la source est affichée sous le graphique).
+  let factureAnnee = 0, aFactures = false;
+  for (let m = 1; m <= 12; m++){
+    const s = suivi[anneeBilan + "-" + String(m).padStart(2,"0")];
+    if (s && Number(s.facture)) { factureAnnee += Number(s.facture); aFactures = true; }
+  }
+  const sommePrix = totalPrix(avecPrix);
+  const factureAffichee = aFactures ? factureAnnee : sommePrix;
+  let urssafAnnee = 0, netAnnee = 0;
+  for (let m = 1; m <= 12; m++){
+    const s = suivi[anneeBilan + "-" + String(m).padStart(2,"0")];
+    if (s){ urssafAnnee += Number(s.urssaf) || 0; netAnnee += (Number(s.facture)||0) - (Number(s.urssaf)||0); }
+  }
+  const kpis = [
+    [deAnnee.length, "courses"],
+    [jours, "jours travaillés"],
+    [jours ? (deAnnee.length / jours).toFixed(1).replace(".", ",") : "0", "moyenne / jour travaillé"],
+    [fmtEuros(factureAffichee), aFactures ? "montant facturé (Suivi)" : "montant facturé (prix notés)"],
+    [fmtEuros(deAnnee.length ? factureAffichee / deAnnee.length : 0), "facturé par course"],
+    [fmtEuros(netAnnee), "net encaissé (Suivi)"],
+    [fmtEuros(urssafAnnee), "URSSAF (Suivi)"],
+    [avecPrix.length, "prix notés"]
+  ];
+  document.getElementById("kpis-bilan").innerHTML = kpis.map(k =>
+    `<div class="kpi"><div class="v">${k[0]}</div><div class="l">${k[1]}</div></div>`).join("");
+
+  // Graphique en barres des 12 mois (CSS pur), mois actuel en rouge.
+  const moisActuel = new Date().getMonth();
+  const valeurs = [];
+  for (let m = 0; m < 12; m++){
+    const cle = anneeBilan + "-" + String(m+1).padStart(2,"0");
+    valeurs.push(modeGraph === "courses"
+      ? courses.filter(c => c.date.slice(0,7) === cle).length
+      : (suivi[cle] ? Number(suivi[cle].facture) || 0 : 0));
+  }
+  const max = Math.max(...valeurs, 1);
+  document.getElementById("graph-mois").innerHTML = valeurs.map((v,m) =>
+    `<div class="col"><span class="v">${modeGraph === "courses" ? v : (v ? fmtEuros(v) : "")}</span>
+     <div class="barre ${anneeBilan === new Date().getFullYear() && m === moisActuel ? "actuel" : ""}" style="height:${Math.max(v/max*100, v?4:1)}%"></div>
+     <span class="et">${MOIS_COURT[m]}</span></div>`).join("");
+  document.getElementById("graph-source").textContent =
+    modeGraph === "courses" ? "Nombre de courses saisies par mois."
+    : "Montant des factures saisies dans l'onglet Suivi (0 € si rien n'est saisi pour le mois).";
+
+  // Classements en barres.
+  document.getElementById("class-semaines").innerHTML = barresClassement(compterPar(deAnnee, c => "Sem. " + semaineISO(dateDepuisISO(c.date)) + " (" + fmtDateCourt(lundiDeLaSemaine(c.date)) + ")"), 8);
+  document.getElementById("class-trajets").innerHTML = barresClassement(compterPar(deAnnee, c => c.depart + " → " + c.arrivee), 8);
+  document.getElementById("class-clients").innerHTML = barresClassement(compterPar(deAnnee, c => c.client), 8);
+}
+function compterPar(liste, cleFn){
+  const m = {};
+  liste.forEach(c => { const k = cleFn(c); m[k] = (m[k]||0)+1; });
+  return Object.entries(m).sort((a,b) => b[1]-a[1]);
+}
+function barresClassement(entrees, maxNb){
+  const top = entrees.slice(0, maxNb);
+  if (!top.length) return `<p class="muted petit">Pas encore de données pour cette année.</p>`;
+  const max = top[0][1];
+  return top.map(([nom, nb]) =>
+    `<div class="barre-ligne"><span>${echapper(nom)}</span><span class="piste"><span class="remplissage" style="display:block;width:${Math.round(nb/max*100)}%"></span></span><span class="nb">${nb}</span></div>`).join("");
+}
+document.getElementById("bilan-prev").addEventListener("click", () => { anneeBilan--; rendreBilan(); });
+document.getElementById("bilan-suiv").addEventListener("click", () => { anneeBilan++; rendreBilan(); });
+document.getElementById("graph-mode-courses").addEventListener("click", e => { modeGraph = "courses"; e.target.classList.add("actif"); document.getElementById("graph-mode-factures").classList.remove("actif"); rendreBilan(); });
+document.getElementById("graph-mode-factures").addEventListener("click", e => { modeGraph = "factures"; e.target.classList.add("actif"); document.getElementById("graph-mode-courses").classList.remove("actif"); rendreBilan(); });
+
+/* ================= ONGLET SUIVI (facturation) ================= */
+function moisSuivi(cle){ return suivi[cle] || {direction:"", facture:"", urssaf:"", statut:"À faire", notes:""}; }
+function rendreSuivi(){
+  document.getElementById("suivi-annee").textContent = anneeSuivi;
+  let totCourses = 0, totDirection = 0, totFacture = 0, totUrssaf = 0, totNet = 0;
+  for (let m = 1; m <= 12; m++){
+    const cle = anneeSuivi + "-" + String(m).padStart(2,"0");
+    totCourses += courses.filter(c => c.date.slice(0,7) === cle).length;
+    const s = moisSuivi(cle);
+    totDirection += Number(s.direction) || 0;
+    totFacture += Number(s.facture) || 0;
+    totUrssaf += Number(s.urssaf) || 0;
+    totNet += (Number(s.facture)||0) - (Number(s.urssaf)||0);
+  }
+  const totaux = [
+    [totCourses, "courses (appli)"], [totDirection, "courses (direction)"],
+    [fmtEuros(totFacture), "facturé"], [fmtEuros(totUrssaf), "URSSAF"], [fmtEuros(totNet), "net encaissé"]
+  ];
+  document.getElementById("totaux-suivi").innerHTML = totaux.map(t =>
+    `<div class="kpi"><div class="v">${t[0]}</div><div class="l">${t[1]}</div></div>`).join("");
+
+  let html = "";
+  for (let m = 12; m >= 1; m--){
+    const cle = anneeSuivi + "-" + String(m).padStart(2,"0");
+    const s = moisSuivi(cle);
+    const nbAppli = courses.filter(c => c.date.slice(0,7) === cle).length;
+    const dir = Number(s.direction);
+    let ecartHtml = `<span class="muted petit">Direction non renseignée</span>`;
+    if (s.direction !== "" && s.direction != null){
+      const ecart = nbAppli - dir;
+      const cls = ecart === 0 ? "vert" : (Math.abs(ecart) <= 2 ? "orange" : "rouge");
+      const txt = ecart === 0 ? "Écart : OK" : "Écart : " + (ecart > 0 ? "+" : "") + ecart;
+      ecartHtml = `<span class="ecart ${cls}">${txt}</span>`;
+    }
+    const net = (Number(s.facture)||0) - (Number(s.urssaf)||0);
+    html += `<div class="mois-suivi" data-mois="${cle}">
+      <div class="tete"><h3 style="margin:0">${MOIS_FR[m-1]} ${anneeSuivi}</h3>${ecartHtml}</div>
+      <p style="margin:0 0 8px">Courses : <b class="chiffre" style="font-size:20px">${nbAppli}</b> (appli)${s.direction !== "" ? ` · <b class="chiffre" style="font-size:20px">${dir}</b> (direction)` : ""} &nbsp;·&nbsp; Net : <b class="chiffre rouge" style="font-size:20px">${fmtEuros(net)}</b></p>
+      <div class="ligne-2">
+        <div><label>Nb courses (direction)</label><input type="number" min="0" step="1" inputmode="numeric" data-champ="direction" value="${echapper(s.direction)}" placeholder="Ex. 42"></div>
+        <div><label>Statut facture</label><select data-champ="statut">
+          ${["À faire","Envoyée","Payée"].map(o => `<option ${s.statut === o ? "selected" : ""}>${o}</option>`).join("")}
+        </select></div>
+        <div><label>Facture (€)</label><input type="number" min="0" step="0.01" inputmode="decimal" data-champ="facture" value="${echapper(s.facture)}" placeholder="Ex. 1200"></div>
+        <div><label>URSSAF (€)</label><input type="number" min="0" step="0.01" inputmode="decimal" data-champ="urssaf" value="${echapper(s.urssaf)}" placeholder="Ex. 260"></div>
+      </div>
+      <label>Notes libres</label>
+      <input type="text" data-champ="notes" value="${echapper(s.notes || "")}" placeholder="Ex. Facture envoyée le 5, acompte…">
+    </div>`;
+  }
+  const zone = document.getElementById("liste-suivi");
+  zone.innerHTML = html;
+  // Sauvegarde à chaque modification, puis recalcul de l'écart et des totaux.
+  zone.querySelectorAll("[data-champ]").forEach(el => el.addEventListener("change", () => {
+    const cle = el.closest(".mois-suivi").dataset.mois;
+    const cur = moisSuivi(cle);
+    cur[el.dataset.champ] = el.value;
+    suivi[cle] = cur; sauver(); rendreSuivi();
+  }));
+}
+document.getElementById("suivi-prev").addEventListener("click", () => { anneeSuivi--; rendreSuivi(); });
+document.getElementById("suivi-suiv").addEventListener("click", () => { anneeSuivi++; rendreSuivi(); });
+</script>
+
+<script>
+"use strict";
+/* ================= RÉGLAGES ================= */
+function rendreReglages(){
+  const clients = [...new Set(courses.map(c => c.client))].sort((a,b) => a.localeCompare(b, "fr"));
+  document.getElementById("rename-ancien").innerHTML = clients.length
+    ? clients.map(c => `<option>${echapper(c)}</option>`).join("")
+    : `<option value="">— aucun client pour l'instant —</option>`;
+}
+
+/* ---------- Import depuis Notes ----------
+   Format : ligne de date « 2/11 » puis lignes « 1- cannes nice Dior ».
+   Les villes de plusieurs mots sont reconnues en essayant la plus longue
+   correspondance connue pour le départ, puis pour l'arrivée ; le reste = client. */
+function analyserImport(texte){
+  const annee = new Date().getFullYear();
+  const comprises = [], nonComprises = [];
+  let dateCourante = null;
+  texte.split(/\r?\n/).forEach((ligneBrute, idx) => {
+    const ligne = ligneBrute.trim();
+    if (!ligne) return;
+    const mDate = ligne.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$/);
+    if (mDate){
+      const a = mDate[3] ? (+mDate[3] < 100 ? 2000 + +mDate[3] : +mDate[3]) : annee;
+      dateCourante = a + "-" + String(+mDate[2]).padStart(2,"0") + "-" + String(+mDate[1]).padStart(2,"0");
+      return;
+    }
+    const mCourse = ligne.match(/^\d+\s*[-–—]\s*(.+)$/);
+    if (!mCourse || !dateCourante){ nonComprises.push({ligne, raison: !dateCourante ? "aucune date au-dessus de cette ligne" : "format non reconnu"}); return; }
+    const reste = mCourse[1].trim();
+    const mots = reste.split(/\s+/);
+    const motsNorm = mots.map(w => norm(w));
+    // Plus longue correspondance de ville en partant du début (départ).
+    function plusLongueVille(debut){
+      for (let len = Math.min(mots.length - debut, 5); len >= 1; len--){
+        const cle = motsNorm.slice(debut, debut+len).join(" ");
+        if (VILLE_PAR_NORM[cle]) return {nom: VILLE_PAR_NORM[cle], len};
+      }
+      return null;
+    }
+    const dep = plusLongueVille(0);
+    if (!dep){ nonComprises.push({ligne, raison: "ville de départ non reconnue"}); return; }
+    const arr = plusLongueVille(dep.len);
+    if (!arr){ nonComprises.push({ligne, raison: "ville d'arrivée non reconnue"}); return; }
+    const clientMots = mots.slice(dep.len + arr.len);
+    if (!clientMots.length){ nonComprises.push({ligne, raison: "client manquant"}); return; }
+    comprises.push({
+      id: idUnique(), date: dateCourante, cree: new Date().toISOString(),
+      depart: dep.nom, arrivee: arr.nom,
+      client: harmoniserClient(clientMots.join(" ")),
+      prix: "", note: "", statut: "À valider"
+    });
+  });
+  return {comprises, nonComprises};
+}
+function afficherApercuImport(){
+  const res = analyserImport(document.getElementById("import-texte").value);
+  dernierApercuImport = res.comprises;
+  const zone = document.getElementById("apercu-import");
+  let html = "";
+  if (res.comprises.length){
+    html += `<p><b>${res.comprises.length} course${res.comprises.length>1?"s":""} comprise${res.comprises.length>1?"s":""}</b> :</p>
+    <table class="apercu"><tr><th>Date</th><th>Départ</th><th>Arrivée</th><th>Client</th></tr>
+    ${res.comprises.map(c => `<tr><td>${fmtDateCourt(c.date)}</td><td>${echapper(c.depart)}</td><td>${echapper(c.arrivee)}</td><td>${echapper(c.client)}</td></tr>`).join("")}</table>`;
+  } else html += `<p class="muted">Aucune course comprise pour l'instant.</p>`;
+  if (res.nonComprises.length){
+    html += `<p style="margin-top:12px"><b class="rouge">${res.nonComprises.length} ligne${res.nonComprises.length>1?"s":""} non comprise${res.nonComprises.length>1?"s":""}</b> :</p>
+    ${res.nonComprises.map(e => `<p class="ligne-erreur">« ${echapper(e.ligne)} » — ${echapper(e.raison)}</p>`).join("")}`;
+  }
+  zone.innerHTML = html;
+  document.getElementById("btn-importer").disabled = !res.comprises.length;
+}
+document.getElementById("btn-apercu-import").addEventListener("click", afficherApercuImport);
+document.getElementById("btn-importer").addEventListener("click", () => {
+  if (!dernierApercuImport.length) afficherApercuImport();
+  const existants = new Set(courses.map(cleDedup));
+  const nouvelles = dernierApercuImport.filter(c => !existants.has(cleDedup(c)));
+  const avant = [...courses];
+  courses.push(...nouvelles); sauver(); rendreReglages();
+  document.getElementById("import-texte").value = "";
+  document.getElementById("apercu-import").innerHTML = "";
+  document.getElementById("btn-importer").disabled = true;
+  afficherToast(`${nouvelles.length} course${nouvelles.length>1?"s":""} importée${nouvelles.length>1?"s":""}${dernierApercuImport.length - nouvelles.length ? " (" + (dernierApercuImport.length - nouvelles.length) + " déjà présente" + (dernierApercuImport.length - nouvelles.length > 1 ? "s" : "") + ")" : ""}.`, () => { courses = avant; sauver(); });
+  dernierApercuImport = [];
+});
+
+/* ---------- Renommer un client partout ---------- */
+document.getElementById("btn-renommer").addEventListener("click", () => {
+  const ancien = document.getElementById("rename-ancien").value;
+  const nouveau = harmoniserClient(document.getElementById("rename-nouveau").value);
+  if (!ancien || !nouveau){ afficherToast("Choisis un client et tape le nouveau nom."); return; }
+  if (ancien === nouveau){ afficherToast("Le nouveau nom est identique à l'ancien."); return; }
+  const avant = [...courses];
+  let n = 0;
+  courses.forEach(c => { if (c.client === ancien){ c.client = nouveau; n++; } });
+  sauver(); rendreReglages();
+  document.getElementById("rename-nouveau").value = "";
+  afficherToast(`« ${ancien} » renommé en « ${nouveau} » sur ${n} course${n>1?"s":""}.`, () => { courses = avant; sauver(); rendreReglages(); });
+});
+
+/* ---------- Transfert entre appareils (code compact) ---------- */
+function encoderCode(liste){
+  const compact = liste.map(c => [c.date, c.depart, c.arrivee, c.client, c.prix, c.note, c.statut]);
+  const json = JSON.stringify(compact);
+  const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(json)));
+  return "COURSES1:" + b64;
+}
+function decoderCode(code){
+  const brut = code.trim();
+  if (!brut.startsWith("COURSES1:")) throw new Error("Ce code ne commence pas par COURSES1:");
+  const bytes = Uint8Array.from(atob(brut.slice("COURSES1:".length)), ch => ch.charCodeAt(0));
+  const arr = JSON.parse(new TextDecoder().decode(bytes));
+  return arr.map(r => ({id:idUnique(), cree:new Date().toISOString(), date:r[0], depart:r[1], arrivee:r[2], client:r[3], prix:r[4] ?? "", note:r[5] || "", statut:r[6] || "Faite"}));
+}
+let porteeCode = "mois";
+document.querySelectorAll("#code-portee button").forEach(b => b.addEventListener("click", () => {
+  porteeCode = b.dataset.portee;
+  document.querySelectorAll("#code-portee button").forEach(x => x.classList.toggle("actif", x === b));
+}));
+document.getElementById("btn-creer-code").addEventListener("click", () => {
+  let liste = [...courses];
+  if (porteeCode === "semaine"){
+    const lundi = lundiDeLaSemaine(aujourdhuiISO());
+    liste = liste.filter(c => c.date >= lundi && c.date <= ajouterJours(lundi, 6));
+  } else if (porteeCode === "mois"){
+    const m = aujourdhuiISO().slice(0,7);
+    liste = liste.filter(c => c.date.slice(0,7) === m);
+  }
+  if (!liste.length){ afficherToast("Aucune course dans cette période : rien à transférer."); return; }
+  const code = encoderCode(trierCourses(liste));
+  const sortie = document.getElementById("code-sortie");
+  sortie.textContent = code; sortie.style.display = "block";
+  document.getElementById("btn-copier-code").style.display = "";
+  afficherToast(`Code créé pour ${liste.length} course${liste.length>1?"s":""} : copie-le.`);
+});
+document.getElementById("btn-copier-code").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(document.getElementById("code-sortie").textContent); afficherToast("Code copié."); }
+  catch(e){ afficherToast("Copie impossible ici : sélectionne le code manuellement."); }
+});
+document.getElementById("btn-charger-code").addEventListener("click", () => {
+  const champ = document.getElementById("code-entree");
+  const res = document.getElementById("code-resultat");
+  try {
+    const recues = decoderCode(champ.value);
+    const existants = new Set(courses.map(cleDedup));
+    const nouvelles = recues.filter(c => !existants.has(cleDedup(c)));
+    const avant = [...courses];
+    courses.push(...nouvelles); sauver();
+    res.textContent = `${nouvelles.length} course${nouvelles.length>1?"s":""} ajoutée${nouvelles.length>1?"s":""}${recues.length - nouvelles.length ? `, ${recues.length - nouvelles.length} déjà présente${recues.length - nouvelles.length > 1 ? "s" : ""} ignorée${recues.length - nouvelles.length > 1 ? "s" : ""}` : ""}.`;
+    champ.value = "";
+    afficherToast("Code chargé.", () => { courses = avant; sauver(); });
+  } catch(e){ res.textContent = "Code invalide : vérifie que tu as copié le code en entier (il commence par COURSES1:)."; }
+});
+
+/* ---------- Sauvegarde, exemple, effacement ---------- */
+document.getElementById("btn-export-tout").addEventListener("click", () => {
+  telecharger(`carnet-courses-tout-${aujourdhuiISO()}.csv`, csvCourses(courses));
+  afficherToast("Export complet téléchargé.");
+});
+document.getElementById("btn-exemple").addEventListener("click", () => {
+  const avant = [...courses];
+  const auj = aujourdhuiISO();
+  const exemples = [
+    ["Cannes", "Nice", "Dior", 28], ["Cannes", "Cannes", "Nicolas", 12],
+    ["Nice", "Monaco", "Berluti", 35], ["Antibes", "Cannes", "Dior", 22],
+    ["Cannes", "Villefranche-sur-Mer", "Berluti", 18]
+  ].map((e,i) => ({id:idUnique(), cree:new Date().toISOString(), date:ajouterJours(auj, -i), depart:e[0], arrivee:e[1], client:e[2], prix:e[3], note:"Exemple (donnée fictive)", statut: i === 4 ? "À valider" : "Faite"}));
+  courses.push(...exemples); sauver();
+  afficherToast("5 courses d'exemple (fictives) ajoutées.", () => { courses = avant; sauver(); });
+});
+document.getElementById("btn-effacer").addEventListener("click", e => {
+  const btn = e.currentTarget;
+  if (btn.dataset.arme !== "1"){
+    btn.dataset.arme = "1";
+    btn.textContent = "⚠️ Confirmer ? Appuie encore pour TOUT effacer";
+    setTimeout(() => { btn.dataset.arme = ""; btn.textContent = "🗑️ Effacer toutes les courses de cet appareil"; }, 8000);
+    return;
+  }
+  if (!confirm("Tout effacer ? Les courses ET le suivi de facturation de cet appareil seront supprimés. Pense à exporter avant.")) return;
+  courses = []; suivi = {}; sauver();
+  btn.dataset.arme = ""; btn.textContent = "🗑️ Effacer toutes les courses de cet appareil";
+  rafraichir(); rendreReglages();
+  afficherToast("Tout a été effacé sur cet appareil.");
+});
+
+/* ================= Démarrage ================= */
+rendreJour();
+</script>
+</body>
+</html>
